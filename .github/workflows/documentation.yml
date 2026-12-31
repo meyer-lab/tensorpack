@@ -8,8 +8,6 @@ on:
 # Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
     contents: read
-    pages: write
-    id-token: write
 
 # Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
 # However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
@@ -18,11 +16,11 @@ concurrency:
     cancel-in-progress: false
 
 jobs:
-    docs:
+    build:
         runs-on: ubuntu-latest
-        environment:
-            name: github-pages
-            url: ${{ steps.deployment.outputs.page_url }}
+        permissions:
+            contents: read
+            pages: read
         steps:
             - uses: actions/checkout@v6
             - name: Install uv
@@ -37,6 +35,19 @@ jobs:
               uses: actions/upload-pages-artifact@v5
               with:
                   path: "docs/_build"
+
+    # A separate job gives the artifact time to show up in GitHub's listing
+    # (actions/deploy-pages#451).
+    deploy:
+        needs: build
+        runs-on: ubuntu-latest
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
             - name: Deploy to GitHub Pages
               id: deployment
               uses: actions/deploy-pages@v5
